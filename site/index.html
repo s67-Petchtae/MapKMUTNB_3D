@@ -87,7 +87,7 @@
     const fill=new THREE.DirectionalLight('#bdd4d3',.46);fill.position.set(120,100,100);scene.add(fill);
     const grid=new THREE.GridHelper(280,56,'#d6e3dd','#c6d3cd');grid.rotation.x=Math.PI/2;grid.position.z=.11;grid.material.transparent=true;grid.material.opacity=.10;grid.visible=false;scene.add(grid);
     const buildingGroup=new THREE.Group();scene.add(buildingGroup);
-    let gltfRoot=null, selected='81', showLabels=true, busy=false;
+    let gltfRoot=null, selected='81', showLabels=true, topMode=false, busy=false;
     const labelNodes=new Map(); const world=new THREE.Vector3(), projected=new THREE.Vector3();
     const list=document.querySelector('#building-list');
     data.forEach(d=>{const b=document.createElement('button');b.className='bldg';b.dataset.id=d.id;b.innerHTML=`<span class="bldg-num">${d.id}</span><span class="bldg-copy"><strong>${d.name}</strong><small>${d.en}</small></span><span class="arrow">↗</span>`;b.onclick=()=>focus(d.id);list.appendChild(b);
@@ -96,22 +96,22 @@
       document.querySelectorAll('.bldg').forEach(x=>x.classList.toggle('active',x.dataset.id===id));labelNodes.forEach((n,k)=>n.classList.toggle('active',k===id));}
     function objectId(o){let n=o;while(n&&n!==gltfRoot){const m=(n.name||'').match(/Building\s+(81\.5|8[1-9])/i);if(m)return m[1];n=n.parent;}return null;}
     function highlight(id){if(!gltfRoot)return;gltfRoot.traverse(o=>{if(!o.isMesh)return; if(o.userData.origMat){o.material=o.userData.origMat;delete o.userData.origMat;}if(objectId(o)===id){o.userData.origMat=o.material;o.material=o.material.clone();if(o.material.emissive){o.material.emissive.set('#a93b31');o.material.emissiveIntensity=.26;}}});}
-    function focus(id){const d=data.find(x=>x.id===id);if(!d)return;selected=id;updateCard(id);highlight(id);camera.up.set(0,0,1);const t=new THREE.Vector3(...d.p);const dir=new THREE.Vector3(.25,-1,.65).normalize();animateView(t,t.clone().addScaledVector(dir,78),42);}
+    function focus(id){const d=data.find(x=>x.id===id);if(!d)return;selected=id;updateCard(id);highlight(id);topMode=false;camera.up.set(0,0,1);const t=new THREE.Vector3(...d.p);const dir=new THREE.Vector3(.25,-1,.65).normalize();animateView(t,t.clone().addScaledVector(dir,78),42);}
     let animation=null;
     function animateView(target,pos,dur=60){animation={t:0,d:dur,fromT:controls.target.clone(),toT:target,fromP:camera.position.clone(),toP:pos};}
-    document.querySelector('#home').onclick=()=>{selected=null;document.querySelector('#selected-card').innerHTML='';document.querySelectorAll('.bldg').forEach(x=>x.classList.remove('active'));labelNodes.forEach(n=>n.classList.remove('active'));highlight(null);camera.up.set(0,0,1);animateView(new THREE.Vector3(-20,0,12),new THREE.Vector3(-20,-285,165),58);};
-    document.querySelector('#top').onclick=()=>{camera.up.set(0,1,0);animateView(new THREE.Vector3(-20,0,0),new THREE.Vector3(-20,0,280),50);};
+    document.querySelector('#home').onclick=()=>{selected=null;document.querySelector('#selected-card').innerHTML='';document.querySelectorAll('.bldg').forEach(x=>x.classList.remove('active'));labelNodes.forEach(n=>n.classList.remove('active'));highlight(null);topMode=false;camera.up.set(0,0,1);animateView(new THREE.Vector3(-20,0,12),new THREE.Vector3(-20,-285,165),58);};
+    document.querySelector('#top').onclick=()=>{topMode=true;camera.up.set(0,1,0);animateView(new THREE.Vector3(-28,0,0),new THREE.Vector3(-28,0,370),50);};
     document.querySelector('#labels-toggle').onclick=e=>{showLabels=!showLabels;e.currentTarget.classList.toggle('on',showLabels);labelsLayer.style.display=showLabels?'':'none';};
     document.querySelector('#grid-toggle').onclick=e=>{grid.visible=!grid.visible;e.currentTarget.classList.toggle('on',grid.visible);};
     updateCard(selected);
     const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();let down=null;
-    renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+    renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];topMode=false;});
     renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObject(gltfRoot,true).find(h=>objectId(h.object));if(hit)focus(objectId(hit.object));});
     const loader=new GLTFLoader();
     loader.load('./KMUTNB_Engineering_Campus.glb',g=>{gltfRoot=g.scene;buildingGroup.add(gltfRoot);gltfRoot.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;}}});document.querySelector('#loading').classList.add('hidden');updateCard('81');highlight('81');},xhr=>{},err=>{console.error(err);document.querySelector('#loading').classList.add('hidden');document.querySelector('#error').style.display='block';});
     function frame(){requestAnimationFrame(frame);if(animation){animation.t++;const u=Math.min(animation.t/animation.d,1),s=u*u*(3-2*u);controls.target.lerpVectors(animation.fromT,animation.toT,s);camera.position.lerpVectors(animation.fromP,animation.toP,s);if(u>=1)animation=null;}controls.update();sun.position.x=-120+Math.sin(Date.now()*.000025)*12;
       if(showLabels&&gltfRoot){for(const d of data){world.set(d.p[0],d.p[1],d.p[2]);projected.copy(world).project(camera);const x=(projected.x*.5+.5)*innerWidth,y=(-projected.y*.5+.5)*innerHeight;const node=labelNodes.get(d.id);const visible=projected.z<1&&x>0&&x<innerWidth&&y>0&&y<innerHeight;node.style.left=`${x}px`;node.style.top=`${y}px`;node.style.opacity=visible?'1':'0';node.style.visibility=visible?'visible':'hidden';}}
-      const az=Math.atan2(camera.position.x-controls.target.x,camera.position.y-controls.target.y);document.querySelector('#needle').style.transform=`rotate(${az}rad)`;renderer.render(scene,camera);}
+      const az=topMode?0:Math.atan2(camera.position.x-controls.target.x,camera.position.y-controls.target.y)+Math.PI;document.querySelector('#needle').style.transform=`rotate(${az}rad)`;renderer.render(scene,camera);}
     frame();
     addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));});
   </script>
