@@ -10,6 +10,10 @@ Use `KMUTNB_Engineering_Campus.glb` as the single uploadable asset. It is a self
 
 Upload the contents of `KMUTNB_Web_Demo.zip` to a static web host, or publish the `site/` folder. The page loads the adjacent GLB and uses Three.js from jsDelivr. Drag to orbit, scroll to zoom, choose a building in the directory, or click a building in the model. The lower controls return to the campus overview, switch to a top view, and toggle labels or the grid.
 
+## Week 03 — Digital Twin viewport
+
+`index.html` is a single-file Three.js viewport for the Week 02 GLB. It uses `SRGBColorSpace`, `RoomEnvironment`, directional lighting and soft shadows. On load, `Box3` measures the GLB, then a centered/scaled `THREE.Group` calibrates the model. Each building receives its own centered pivot group. The controls switch between Perspective and orthographic Isometric views; projected HTML labels, eased camera focus, raycast selection, a building summary, and pivot rotate/reset controls are included. `KMUTNB_Week03_Digital_Twin.zip` contains the page and GLB for submission.
+
 ## Scope and modeling notes
 
 The scene includes the Faculty buildings 81–89 plus Building 81.5, the athletics track/field, campus roads, pedestrian paths, courtyards, landscape, lighting, and parked vehicles. The attached roof-plan image was deskewed to a north-up orientation before tracing the building footprints, close spacing, road edges, lawns, and track. Building 81 retains its stepped footprint, projecting upper mass and open approach; Buildings 86 and 88 are taller departmental towers; Building 89 has a modeled dark glazed face, red steel frame, and offset service core. Facades use modeled windows, piers, slabs, fins and structural framing; no photographs are applied to building surfaces.
