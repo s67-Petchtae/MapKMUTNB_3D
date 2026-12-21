@@ -105,7 +105,7 @@
       card.querySelector('#rotate-selected').onclick=()=>{const pivot=partPivots.get(id);if(pivot)pivot.rotation.z+=Math.PI/12;};
       card.querySelector('#reset-selected').onclick=()=>{const pivot=partPivots.get(id);if(pivot)pivot.rotation.set(0,0,0);};
       document.querySelectorAll('.bldg').forEach(x=>x.classList.toggle('active',x.dataset.id===id));labelNodes.forEach((n,k)=>n.classList.toggle('active',k===id));}
-    function objectId(o){let n=o;while(n){const m=(n.name||'').match(/Building\s+(81\.5|8[1-9])/i);if(m)return m[1];if(n===gltfRoot)break;n=n.parent;}return null;}
+    function objectId(o){let n=o;while(n){if(n.userData&&n.userData.buildingId)return n.userData.buildingId;const m=(n.name||'').match(/\bBuilding\s+(81\.5|8[1-9])(?=\s|$|[·-])/i);if(m)return m[1];if(n===gltfRoot)break;n=n.parent;}return null;}
     function highlight(id){if(!calibrationPivot)return;calibrationPivot.traverse(o=>{if(!o.isMesh)return;if(o.userData.origMat){o.material=o.userData.origMat;delete o.userData.origMat;}if(objectId(o)===id){o.userData.origMat=o.material;o.material=o.material.clone();if(o.material.emissive){o.material.emissive.set('#a93b31');o.material.emissiveIntensity=.26;}}});}
     function focus(id){const d=data.find(x=>x.id===id);if(!d)return;selected=id;updateCard(id);highlight(id);topMode=false;camera.up.set(0,0,1);const target=calibratedPoint(d.p);const size=buildingSizes.get(id)||new THREE.Vector3(40,30,20);if(camera.isOrthographicCamera)frameOrthographic(size);const direction=new THREE.Vector3(.25,-1,.65).normalize();const distance=Math.max(78*modelScale,size.length()*1.12);animateView(target,target.clone().addScaledVector(direction,distance),42);}
     let animation=null;
@@ -130,8 +130,11 @@
       modelScale=240/Math.max(sourceSize.x,sourceSize.y);calibratedSize.copy(sourceSize).multiplyScalar(modelScale);
       calibrationPivot=new THREE.Group();calibrationPivot.name='Campus rotation pivot | calibrated with Box3';buildingGroup.add(calibrationPivot);
       const calibratedModel=new THREE.Group();calibratedModel.name='Centered and scaled GLB';calibratedModel.scale.setScalar(modelScale);calibratedModel.position.copy(modelCenter).multiplyScalar(-modelScale);calibrationPivot.add(calibratedModel);calibratedModel.add(gltfRoot);
-      gltfRoot.updateMatrixWorld(true);const meshParts=new Map();gltfRoot.traverse(o=>{if(!o.isMesh)return;const id=objectId(o);if(id){if(!meshParts.has(id))meshParts.set(id,[]);meshParts.get(id).push(o);}});
-      for(const [id,meshes] of meshParts){const box=new THREE.Box3();for(const mesh of meshes)box.expandByObject(mesh);const worldCenter=box.getCenter(new THREE.Vector3());const localCenter=calibratedModel.worldToLocal(worldCenter.clone());const partPivot=new THREE.Group();partPivot.name=`Pivot | Building ${id}`;partPivot.position.copy(localCenter);calibratedModel.add(partPivot);for(const mesh of meshes)partPivot.attach(mesh);partPivots.set(id,partPivot);buildingSizes.set(id,box.getSize(new THREE.Vector3()));}
+      calibrationPivot.updateMatrixWorld(true);calibratedModel.updateMatrixWorld(true);gltfRoot.updateMatrixWorld(true);
+      const meshParts=new Map();gltfRoot.traverse(o=>{if(!o.isMesh)return;const id=objectId(o);if(id){o.userData.buildingId=id;if(!meshParts.has(id))meshParts.set(id,[]);meshParts.get(id).push(o);}});
+      const partBounds=new Map();
+      for(const [id,meshes] of meshParts){const box=new THREE.Box3();for(const mesh of meshes)box.expandByObject(mesh);partBounds.set(id,{meshes,center:calibratedModel.worldToLocal(box.getCenter(new THREE.Vector3())),size:box.getSize(new THREE.Vector3())});}
+      for(const [id,part] of partBounds){const partPivot=new THREE.Group();partPivot.name=`Pivot | Building ${id}`;partPivot.position.copy(part.center);calibratedModel.add(partPivot);for(const mesh of part.meshes)partPivot.attach(mesh);partPivots.set(id,partPivot);buildingSizes.set(id,part.size);}
       calibrationPivot.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material)o.material.side=THREE.DoubleSide;}});
       controls.target.set(0,0,0);camera.position.set(0,-285*modelScale,165*modelScale);configureControls(controls.target);controls.update();
       document.querySelector('#loading').classList.add('hidden');updateCard('81');highlight('81');
