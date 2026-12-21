@@ -100,7 +100,7 @@
     let animation=null;
     function animateView(target,pos,dur=60){animation={t:0,d:dur,fromT:controls.target.clone(),toT:target,fromP:camera.position.clone(),toP:pos};}
     document.querySelector('#home').onclick=()=>{selected=null;document.querySelector('#selected-card').innerHTML='';document.querySelectorAll('.bldg').forEach(x=>x.classList.remove('active'));labelNodes.forEach(n=>n.classList.remove('active'));highlight(null);topMode=false;camera.up.set(0,0,1);animateView(new THREE.Vector3(-20,0,12),new THREE.Vector3(-20,-285,165),58);};
-    document.querySelector('#top').onclick=()=>{topMode=true;camera.up.set(0,1,0);animateView(new THREE.Vector3(-28,0,0),new THREE.Vector3(-28,0,370),50);};
+    document.querySelector('#top').onclick=()=>{topMode=true;camera.up.set(0,0,1);animateView(new THREE.Vector3(-28,0,0),new THREE.Vector3(-28,-46,370),50);};
     document.querySelector('#labels-toggle').onclick=e=>{showLabels=!showLabels;e.currentTarget.classList.toggle('on',showLabels);labelsLayer.style.display=showLabels?'':'none';};
     document.querySelector('#grid-toggle').onclick=e=>{grid.visible=!grid.visible;e.currentTarget.classList.toggle('on',grid.visible);};
     updateCard(selected);
