@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#10252c" />
+  <meta name="description" content="Interactive 3D reconstruction of the Faculty of Engineering, KMUTNB Bangkok campus." />
+  <title>KMUTNB · Faculty of Engineering — 3D Campus</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <script type="importmap">
+  {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <style>
+    :root{--ink:#10252c;--paper:#f7f5ef;--muted:#8d9b9d;--red:#d94c42;--teal:#83c6b5;--gold:#e9bd78;--line:rgba(230,240,236,.12)}
+    *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#13282e;color:#f6f6f1;font-family:Inter,"Noto Sans Thai","Leelawadee UI",Tahoma,Arial,sans-serif}button{font:inherit;color:inherit;cursor:pointer}
+    #stage{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 44%,#708887 0%,#394e52 31%,#21383f 58%,#10242b 100%)}
+    #stage canvas{display:block;width:100%;height:100%;outline:none}
+    .topbar{position:fixed;z-index:5;left:28px;right:28px;top:22px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+    .brand{display:flex;align-items:center;gap:13px;pointer-events:auto}.brand-mark{width:40px;height:40px;border:1px solid rgba(255,255,255,.45);border-radius:12px;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800;letter-spacing:-1px;background:rgba(15,34,40,.6);box-shadow:0 8px 24px #0b1c2290}.brand-mark::after{content:"";position:absolute;width:8px;height:8px;margin:23px 0 0 23px;border-radius:50%;background:var(--red);border:2px solid #21383f}.brand-copy{line-height:1.15}.brand-copy strong{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase}.brand-copy span{display:block;color:#d0d9d7;font-size:11px;margin-top:5px}.campus-pill{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:99px;background:#10252cbd;border:1px solid var(--line);font-size:10px;font-weight:700;letter-spacing:.12em;color:#e8eeea;text-transform:uppercase}.campus-pill i{width:6px;height:6px;background:var(--teal);border-radius:50%;box-shadow:0 0 10px var(--teal)}
+    .panel{position:fixed;z-index:4;right:24px;top:88px;bottom:24px;width:316px;padding:20px 16px 14px;border-radius:19px;background:rgba(13,29,35,.89);border:1px solid rgba(232,240,235,.15);box-shadow:0 22px 70px #0c1d2690;backdrop-filter:blur(18px);display:flex;flex-direction:column}
+    .panel-head{padding:1px 4px 15px;border-bottom:1px solid var(--line)}.eyebrow{font-size:9px;letter-spacing:.18em;color:var(--teal);font-weight:800;text-transform:uppercase}.panel-head h1{font-size:20px;letter-spacing:-.03em;margin:7px 0 5px;font-weight:650}.panel-head p{font-size:11px;line-height:1.55;color:#aab8b8;margin:0}
+    .list-label{display:flex;align-items:center;justify-content:space-between;padding:15px 4px 8px;color:#8ea1a2;font-size:9px;letter-spacing:.16em;text-transform:uppercase;font-weight:800}.list-label span:last-child{font-size:9px;color:#738688;letter-spacing:.05em}
+    #building-list{overflow:auto;scrollbar-width:thin;scrollbar-color:#486066 transparent;padding-right:3px;flex:1}.bldg{width:100%;display:grid;grid-template-columns:42px 1fr 17px;align-items:center;gap:10px;text-align:left;border:1px solid transparent;border-radius:11px;background:transparent;padding:9px 9px;margin:2px 0;transition:.18s ease}.bldg:hover{background:#ffffff0b}.bldg.active{background:linear-gradient(100deg,#d94c421e,#83c6b51a);border-color:#dce8e21c}.bldg-num{font-size:17px;font-weight:750;letter-spacing:-.07em;color:#e6eae4}.bldg.active .bldg-num{color:#ff8a78}.bldg-copy{min-width:0}.bldg-copy strong{display:block;font-size:11px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bldg-copy small{display:block;font-size:9px;color:#91a3a3;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.arrow{font-size:13px;color:#718488}.bldg.active .arrow{color:var(--teal)}
+    .selected-card{border-top:1px solid var(--line);padding:13px 4px 3px;margin-top:7px}.selected-card .tag{display:inline-flex;border:1px solid #83c6b53d;border-radius:50px;padding:4px 8px;color:#9cdbc9;font-size:9px;letter-spacing:.08em;text-transform:uppercase}.selected-card h2{font-size:14px;margin:8px 0 4px;font-weight:650}.selected-card p{font-size:10px;line-height:1.45;margin:0;color:#a7b3b1}.selected-card .floor{color:#eac688;font-size:9px;margin-top:8px;letter-spacing:.04em}
+    .controls{position:fixed;z-index:4;left:25px;bottom:25px;display:flex;gap:7px;padding:7px;border:1px solid #edf5ef1a;border-radius:13px;background:#10252cc9;backdrop-filter:blur(14px);box-shadow:0 12px 34px #07151c80}.control-btn{height:36px;min-width:38px;padding:0 11px;border:1px solid transparent;border-radius:8px;background:transparent;color:#d4dedb;font-size:10px;display:flex;align-items:center;justify-content:center;gap:7px}.control-btn:hover,.control-btn.on{background:#ffffff12;border-color:#ffffff14;color:#fff}.control-btn .icon{font-size:16px;line-height:1}.control-divider{width:1px;background:var(--line);margin:5px 2px}.hint{position:fixed;z-index:4;bottom:34px;left:50%;transform:translateX(-50%);color:#d7dfdc;font-size:10px;letter-spacing:.025em;opacity:.8;pointer-events:none;text-shadow:0 2px 8px #0b1d24}.hint b{color:#fff;font-weight:650}.north{position:fixed;z-index:4;top:91px;left:28px;width:44px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#eaf0eb;background:#10252cc9;border:1px solid #edf5ef1a;border-radius:13px;backdrop-filter:blur(12px);font-size:9px;font-weight:800;letter-spacing:.14em}.north .needle{font-size:18px;color:#f17465;transform-origin:50% 55%;line-height:1}
+    #labels{position:fixed;inset:0;z-index:3;pointer-events:none}.map-label{position:absolute;transform:translate(-50%,-120%);pointer-events:auto;display:flex;align-items:center;gap:5px;padding:5px 8px;border-radius:7px;background:#10252ce8;border:1px solid #ffffff26;box-shadow:0 4px 16px #08141a60;color:#f5f1e7;font-size:9px;font-weight:800;letter-spacing:.03em;white-space:nowrap;cursor:pointer;transition:opacity .15s}.map-label::after{content:"";position:absolute;left:50%;bottom:-5px;width:8px;height:8px;background:#10252ce8;border-right:1px solid #ffffff26;border-bottom:1px solid #ffffff26;transform:translateX(-50%) rotate(45deg)}.map-label.active{border-color:#f17a69;color:#ff9581}.map-label .dot{height:5px;width:5px;border-radius:50%;background:var(--teal)}.map-label.active .dot{background:#ff806f}
+    .loading{position:fixed;z-index:9;inset:0;display:grid;place-items:center;background:#10242b;transition:opacity .4s}.loading.hidden{opacity:0;pointer-events:none}.loadbox{text-align:center}.loadmark{width:54px;height:54px;margin:0 auto 14px;border:1px solid #f4f1e633;border-radius:17px;display:grid;place-items:center;font-size:16px;font-weight:800;position:relative}.loadmark:after{content:"";position:absolute;inset:-1px;border:2px solid transparent;border-top-color:var(--red);border-radius:17px;animation:spin 1s linear infinite}.loadbox strong{font-size:12px;letter-spacing:.08em}.loadbox span{display:block;margin-top:7px;color:#8da2a3;font-size:10px}@keyframes spin{to{transform:rotate(360deg)}}
+    .error{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);display:none;max-width:440px;padding:20px;border-radius:16px;background:#10252c;border:1px solid #ffffff2b;color:white;text-align:center}.error strong{display:block;margin-bottom:8px}.error span{font-size:12px;color:#bbcac7;line-height:1.5}
+    @media(max-width:760px){.topbar{left:15px;right:15px;top:13px}.brand-copy strong{font-size:11px}.brand-copy span{font-size:9px}.campus-pill{font-size:8px;padding:7px 9px}.panel{top:auto;left:12px;right:12px;bottom:70px;width:auto;height:206px;padding:13px 12px 10px;border-radius:15px}.panel-head{padding-bottom:8px}.panel-head h1{font-size:16px;margin:4px 0}.panel-head p{font-size:9px}.list-label{padding:9px 3px 4px}#building-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;overflow:auto}.bldg{grid-template-columns:28px 1fr;gap:5px;padding:6px 5px}.bldg-num{font-size:13px}.bldg-copy strong{font-size:9px}.bldg-copy small,.arrow{display:none}.selected-card{display:none}.controls{left:12px;bottom:12px;gap:2px;padding:4px}.control-btn{height:35px;min-width:34px;padding:0 7px}.control-btn span.label{display:none}.hint{display:none}.north{top:68px;left:14px;width:36px;height:47px;font-size:8px}.map-label{font-size:8px;padding:4px 6px}}
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div class="loading" id="loading"><div class="loadbox"><div class="loadmark">ENG</div><strong>KMUTNB ENGINEERING CAMPUS</strong><span>Preparing the 3D site model…</span></div></div>
+  <div class="error" id="error"><strong>3D scene could not be loaded</strong><span>Open this page through a web server so the campus model can be loaded from the same folder.</span></div>
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">ENG</div><div class="brand-copy"><strong>Engineering · KMUTNB</strong><span>Interactive campus reconstruction</span></div></div>
+    <div class="campus-pill"><i></i> Bangkok campus <span>·</span> 3D site</div>
+  </header>
+  <div class="north"><span>N</span><span class="needle" id="needle">▲</span></div>
+  <div id="labels" aria-label="Building labels"></div>
+  <aside class="panel">
+    <div class="panel-head"><div class="eyebrow">Faculty of Engineering</div><h1>Explore the campus</h1><p>เลือกอาคารเพื่อโฟกัส หรือหมุนและซูมดูแผนผังโดยรอบ</p></div>
+    <div class="list-label"><span>Building directory</span><span>81—89</span></div>
+    <div id="building-list"></div>
+    <div class="selected-card" id="selected-card"></div>
+  </aside>
+  <div class="controls">
+    <button class="control-btn" id="home" title="มุมมองทั้งหมด"><span class="icon">⌂</span><span class="label">ภาพรวม</span></button>
+    <button class="control-btn" id="top" title="มุมมองจากด้านบน"><span class="icon">⊞</span><span class="label">ผังบน</span></button>
+    <div class="control-divider"></div>
+    <button class="control-btn on" id="labels-toggle" title="แสดงหรือซ่อนป้ายอาคาร"><span class="icon">⌗</span><span class="label">ป้ายอาคาร</span></button>
+    <button class="control-btn" id="grid-toggle" title="แสดงหรือซ่อนเส้นกริด"><span class="icon">▦</span><span class="label">กริด</span></button>
+  </div>
+  <div class="hint"><b>Drag</b> หมุนมุมมอง &nbsp;·&nbsp; <b>Scroll</b> ซูม &nbsp;·&nbsp; เลือกอาคารเพื่อดูรายละเอียด</div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { Sky } from 'three/addons/objects/Sky.js';
+
+    const data = [
+      {id:'81',name:'สำนักงานคณะและอาคารเรียน',en:'Faculty offices & classrooms',detail:'สำนักงานคณบดีและห้องเรียนของคณะวิศวกรรมศาสตร์',floors:'ประมาณ 6 ชั้น · มวลอาคารยื่นและทางเข้าใต้ถุน',p:[45,-72,19]},
+      {id:'82',name:'วิศวกรรมการผลิต',en:'Production Engineering',detail:'ภาควิชาวิศวกรรมการผลิต',floors:'ประมาณ 4 ชั้น',p:[-36,-30,8]},
+      {id:'83',name:'เครื่องกลและการบิน–อวกาศ',en:'Mechanical & Aerospace Engineering',detail:'ภาควิชาวิศวกรรมเครื่องกลและการบิน–อวกาศ',floors:'ประมาณ 4 ชั้น',p:[7,17,8]},
+      {id:'84',name:'ไฟฟ้าและคอมพิวเตอร์',en:'Electrical & Computer Engineering',detail:'ภาควิชาวิศวกรรมไฟฟ้าและคอมพิวเตอร์',floors:'ประมาณ 4 ชั้น',p:[64,-13,8]},
+      {id:'85',name:'ห้องปฏิบัติการไฟฟ้า',en:'Electrical Engineering Laboratories',detail:'ห้องปฏิบัติการและพื้นที่ใช้งานของภาควิชาไฟฟ้าและคอมพิวเตอร์',floors:'ประมาณ 3 ชั้น',p:[72,-49,6]},
+      {id:'86',name:'วัสดุและวิศวกรรมเคมี',en:'Materials & Chemical Engineering',detail:'ภาควิชาวิศวกรรมวัสดุและเทคโนโลยีการผลิต · ภาควิชาวิศวกรรมเคมี',floors:'สูง 13 ชั้น · ระบุภาควิชาตาม Building Directory',p:[-40,75,25]},
+      {id:'88',name:'ขนถ่ายวัสดุและโลจิสติกส์',en:'Materials Handling & Logistics',detail:'ภาควิชาวิศวกรรมขนถ่ายวัสดุและโลจิสติกส์',floors:'ประมาณ 9 ชั้น',p:[-75,68,20]},
+      {id:'89',name:'โยธาและเครื่องมือวัด',en:'Civil & Instrumentation Engineering',detail:'ภาควิชาวิศวกรรมโยธา และภาควิชาวิศวกรรมเครื่องมือวัดและอิเล็กทรอนิกส์',floors:'อาคารกระจกกรอบเหล็กแดง · ข้อมูลภาควิชาตาม Building Directory',p:[-92,-35,21]},
+      {id:'81.5',name:'Robot Academy',en:'Robotics Academy',detail:'Robot Academy KMUTNB ใกล้อาคาร 81',floors:'อาคารเรียนและปฏิบัติการขนาดย่อม',p:[-24,-68,7]}
+    ];
+    const stage=document.querySelector('#stage'), labelsLayer=document.querySelector('#labels');
+    const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+    renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight);
+    renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=.98;
+    renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; stage.appendChild(renderer.domElement);
+    const scene=new THREE.Scene(); scene.background=new THREE.Color('#aebfc3'); scene.fog=new THREE.Fog('#b7c5c4',700,1550);
+    const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.2,3200); camera.up.set(0,0,1); camera.position.set(270,240,155);
+    const controls=new OrbitControls(camera,renderer.domElement); controls.target.set(-10,5,13); controls.enableDamping=true; controls.dampingFactor=.07; controls.minDistance=50; controls.maxDistance=650; controls.maxPolarAngle=Math.PI*.485; controls.minPolarAngle=.12;
+    const pmrem=new THREE.PMREMGenerator(renderer); scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+    const sky=new Sky(); sky.scale.setScalar(1800); sky.rotation.x=Math.PI/2; sky.material.uniforms.turbidity.value=6; sky.material.uniforms.rayleigh.value=1.35; sky.material.uniforms.mieCoefficient.value=.004; sky.material.uniforms.mieDirectionalG.value=.82; scene.add(sky);
+    sky.material.uniforms.sunPosition.value.set(-.42,-.57,.70).normalize();
+    scene.add(new THREE.HemisphereLight('#dce9e8','#36433f',1.28));
+    const sun=new THREE.DirectionalLight('#fff1dc',2.15); sun.position.set(-120,-155,235); sun.castShadow=true; sun.shadow.mapSize.set(3072,3072); sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=160;sun.shadow.camera.bottom=-160;sun.shadow.bias=-.00035;scene.add(sun);
+    const fill=new THREE.DirectionalLight('#bdd4d3',.46);fill.position.set(120,100,100);scene.add(fill);
+    const grid=new THREE.GridHelper(280,56,'#d6e3dd','#c6d3cd');grid.rotation.x=Math.PI/2;grid.position.z=.11;grid.material.transparent=true;grid.material.opacity=.10;grid.visible=false;scene.add(grid);
+    const buildingGroup=new THREE.Group();scene.add(buildingGroup);
+    let gltfRoot=null, selected='81', showLabels=true, busy=false;
+    const labelNodes=new Map(); const world=new THREE.Vector3(), projected=new THREE.Vector3();
+    const list=document.querySelector('#building-list');
+    data.forEach(d=>{const b=document.createElement('button');b.className='bldg';b.dataset.id=d.id;b.innerHTML=`<span class="bldg-num">${d.id}</span><span class="bldg-copy"><strong>${d.name}</strong><small>${d.en}</small></span><span class="arrow">↗</span>`;b.onclick=()=>focus(d.id);list.appendChild(b);
+      const lb=document.createElement('button');lb.className='map-label';lb.innerHTML=`<span class="dot"></span>${d.id}`;lb.title=d.name;lb.onclick=()=>focus(d.id);labelsLayer.appendChild(lb);labelNodes.set(d.id,lb);});
+    function updateCard(id){const d=data.find(x=>x.id===id);document.querySelector('#selected-card').innerHTML=`<span class="tag">Building ${d.id}</span><h2>${d.name}</h2><p>${d.detail}</p><div class="floor">${d.floors}</div>`;
+      document.querySelectorAll('.bldg').forEach(x=>x.classList.toggle('active',x.dataset.id===id));labelNodes.forEach((n,k)=>n.classList.toggle('active',k===id));}
+    function objectId(o){let n=o;while(n&&n!==gltfRoot){const m=(n.name||'').match(/Building\s+(81\.5|8[1-9])/i);if(m)return m[1];n=n.parent;}return null;}
+    function highlight(id){if(!gltfRoot)return;gltfRoot.traverse(o=>{if(!o.isMesh)return; if(o.userData.origMat){o.material=o.userData.origMat;delete o.userData.origMat;}if(objectId(o)===id){o.userData.origMat=o.material;o.material=o.material.clone();if(o.material.emissive){o.material.emissive.set('#a93b31');o.material.emissiveIntensity=.26;}}});}
+    function focus(id){const d=data.find(x=>x.id===id);if(!d)return;selected=id;updateCard(id);highlight(id);const t=new THREE.Vector3(...d.p);const dir=new THREE.Vector3(1.15,-1.45,.70).normalize();animateView(t,t.clone().addScaledVector(dir,78),42);}
+    let animation=null;
+    function animateView(target,pos,dur=60){animation={t:0,d:dur,fromT:controls.target.clone(),toT:target,fromP:camera.position.clone(),toP:pos};}
+    document.querySelector('#home').onclick=()=>{selected=null;document.querySelector('#selected-card').innerHTML='';document.querySelectorAll('.bldg').forEach(x=>x.classList.remove('active'));labelNodes.forEach(n=>n.classList.remove('active'));highlight(null);animateView(new THREE.Vector3(-10,5,13),new THREE.Vector3(270,240,155),58);};
+    document.querySelector('#top').onclick=()=>animateView(new THREE.Vector3(0,0,0),new THREE.Vector3(.01,-15,280),50);
+    document.querySelector('#labels-toggle').onclick=e=>{showLabels=!showLabels;e.currentTarget.classList.toggle('on',showLabels);labelsLayer.style.display=showLabels?'':'none';};
+    document.querySelector('#grid-toggle').onclick=e=>{grid.visible=!grid.visible;e.currentTarget.classList.toggle('on',grid.visible);};
+    updateCard(selected);
+    const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();let down=null;
+    renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+    renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObject(gltfRoot,true).find(h=>objectId(h.object));if(hit)focus(objectId(hit.object));});
+    const loader=new GLTFLoader();
+    loader.load('./KMUTNB_Engineering_Campus.glb',g=>{gltfRoot=g.scene;gltfRoot.rotation.x=Math.PI/2;buildingGroup.add(gltfRoot);gltfRoot.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;}}});document.querySelector('#loading').classList.add('hidden');updateCard('81');highlight('81');},xhr=>{},err=>{console.error(err);document.querySelector('#loading').classList.add('hidden');document.querySelector('#error').style.display='block';});
+    function frame(){requestAnimationFrame(frame);if(animation){animation.t++;const u=Math.min(animation.t/animation.d,1),s=u*u*(3-2*u);controls.target.lerpVectors(animation.fromT,animation.toT,s);camera.position.lerpVectors(animation.fromP,animation.toP,s);if(u>=1)animation=null;}controls.update();sun.position.x=-120+Math.sin(Date.now()*.000025)*12;
+      if(showLabels&&gltfRoot){for(const d of data){world.set(d.p[0],d.p[1],d.p[2]);projected.copy(world).project(camera);const x=(projected.x*.5+.5)*innerWidth,y=(-projected.y*.5+.5)*innerHeight;const node=labelNodes.get(d.id);const visible=projected.z<1&&x>0&&x<innerWidth&&y>0&&y<innerHeight;node.style.left=`${x}px`;node.style.top=`${y}px`;node.style.opacity=visible?'1':'0';node.style.visibility=visible?'visible':'hidden';}}
+      const az=Math.atan2(camera.position.x-controls.target.x,camera.position.y-controls.target.y);document.querySelector('#needle').style.transform=`rotate(${az}rad)`;renderer.render(scene,camera);}
+    frame();
+    addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));});
+  </script>
+</body>
+</html>
